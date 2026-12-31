@@ -400,12 +400,13 @@ namespace PhotoBoothPro.Core
                         frame.CopyPixels(_decodePixelBuffer, stride, 0);
 
                         string preset = ConfigManager.Current.SelectedPreset;
-                        if (!string.IsNullOrEmpty(preset) && preset != "None (Original)")
+                        int wbWarmth = ConfigManager.Current.WhiteBalanceWarmth;
+                        if ((!string.IsNullOrEmpty(preset) && preset != "None (Original)") || wbWarmth != 0)
                         {
                             int bpp = format.BitsPerPixel / 8;
                             if (bpp == 3 || bpp == 4)
                             {
-                                ImageCompositor.ApplyPresetToBuffer(_decodePixelBuffer, width, height, stride, bpp, preset);
+                                ImageCompositor.ApplyPresetToBuffer(_decodePixelBuffer, width, height, stride, bpp, preset, wbWarmth);
                             }
                         }
 
@@ -734,34 +735,63 @@ namespace PhotoBoothPro.Core
                 SetPropertyWithFallback(CurrentCamera.ExposureCompensation, value);
         }
 
-        private PropertyValue<long> FindFlashProperty()
+        private PropertyValue<long> FindAdvancedPropertyByName(params string[] keywords)
         {
             if (CurrentCamera == null) return null;
-            if (CurrentCamera.AdvancedProperties != null)
+            var collections = new[] { CurrentCamera.AdvancedProperties, CurrentCamera.Properties };
+            foreach (var col in collections)
             {
-                foreach (var prop in CurrentCamera.AdvancedProperties)
+                if (col == null) continue;
+                foreach (var prop in col)
                 {
-                    if (prop != null && !string.IsNullOrEmpty(prop.Name) &&
-                        prop.Name.IndexOf("flash", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                        prop.Values != null && prop.Values.Count > 0)
+                    if (prop == null || string.IsNullOrEmpty(prop.Name) || prop.Values == null || prop.Values.Count == 0)
+                        continue;
+
+                    foreach (var kw in keywords)
                     {
-                        return prop;
-                    }
-                }
-            }
-            if (CurrentCamera.Properties != null)
-            {
-                foreach (var prop in CurrentCamera.Properties)
-                {
-                    if (prop != null && !string.IsNullOrEmpty(prop.Name) &&
-                        prop.Name.IndexOf("flash", StringComparison.OrdinalIgnoreCase) >= 0 &&
-                        prop.Values != null && prop.Values.Count > 0)
-                    {
-                        return prop;
+                        if (prop.Name.IndexOf(kw, StringComparison.OrdinalIgnoreCase) >= 0)
+                            return prop;
                     }
                 }
             }
             return null;
+        }
+
+        private PropertyValue<long> FindFlashProperty()
+        {
+            return FindAdvancedPropertyByName("flash");
+        }
+
+        private PropertyValue<long> FindKelvinProperty()
+        {
+            return FindAdvancedPropertyByName("kelvin", "colortemp", "color temp");
+        }
+
+        public bool IsKelvinEnabled()
+        {
+            var prop = FindKelvinProperty();
+            return prop != null && prop.IsEnabled;
+        }
+
+        public IEnumerable<string> GetKelvinValues()
+        {
+            var prop = FindKelvinProperty();
+            if (prop != null && prop.Values != null)
+                return prop.Values;
+            return new AsyncObservableCollection<string>();
+        }
+
+        public string GetCurrentKelvin()
+        {
+            var prop = FindKelvinProperty();
+            return prop != null ? prop.Value : "";
+        }
+
+        public void SetKelvin(string value)
+        {
+            var prop = FindKelvinProperty();
+            if (prop != null)
+                SetPropertyWithFallback(prop, value);
         }
 
         public bool IsFlashEnabled()

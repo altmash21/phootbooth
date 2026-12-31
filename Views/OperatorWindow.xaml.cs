@@ -303,6 +303,11 @@ namespace PhotoBoothPro.Views
                 cmbWhiteBalance.SelectedItem = CameraManager.Instance.GetCurrentWhiteBalance();
                 cmbWhiteBalance.IsEnabled = CameraManager.Instance.IsWhiteBalanceEnabled();
 
+                // Kelvin Color Temp
+                cmbKelvin.ItemsSource = CameraManager.Instance.GetKelvinValues();
+                cmbKelvin.SelectedItem = CameraManager.Instance.GetCurrentKelvin();
+                cmbKelvin.IsEnabled = CameraManager.Instance.IsKelvinEnabled();
+
                 // Flash
                 cmbFlash.ItemsSource = CameraManager.Instance.GetFlashValues();
                 cmbFlash.SelectedItem = CameraManager.Instance.GetCurrentFlash();
@@ -479,6 +484,14 @@ namespace PhotoBoothPro.Views
             }
         }
 
+        private void CmbKelvin_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_isUpdatingControls && cmbKelvin.SelectedItem is string)
+            {
+                CameraManager.Instance.SetKelvin((string)cmbKelvin.SelectedItem);
+            }
+        }
+
         private void CmbFlash_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (!_isUpdatingControls && cmbFlash.SelectedItem is string)
@@ -512,6 +525,36 @@ namespace PhotoBoothPro.Views
             {
                 cmbPresets.SelectedIndex = 0;
             }
+
+            _isUpdatingControls = true;
+            try
+            {
+                sldWbWarmth.Value = ConfigManager.Current.WhiteBalanceWarmth;
+                UpdateWbWarmthLabel(ConfigManager.Current.WhiteBalanceWarmth);
+            }
+            finally
+            {
+                _isUpdatingControls = false;
+            }
+        }
+
+        private void SldWbWarmth_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            int val = (int)Math.Round(e.NewValue);
+            UpdateWbWarmthLabel(val);
+            if (!_isUpdatingControls)
+            {
+                ConfigManager.Current.WhiteBalanceWarmth = val;
+                ConfigManager.Save();
+            }
+        }
+
+        private void UpdateWbWarmthLabel(int val)
+        {
+            if (txtWbWarmthVal == null) return;
+            if (val > 0) txtWbWarmthVal.Text = string.Format("+{0} Warm", val);
+            else if (val < 0) txtWbWarmthVal.Text = string.Format("{0} Cool", val);
+            else txtWbWarmthVal.Text = "0 (Neutral)";
         }
 
         private void CmbPresets_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -648,7 +691,8 @@ namespace PhotoBoothPro.Views
                 cropAspect,
                 ConfigManager.Current.LogoPath,
                 ConfigManager.Current.DarkLogoPath,
-                ConfigManager.Current.Logos);
+                ConfigManager.Current.Logos,
+                ConfigManager.Current.WhiteBalanceWarmth);
             _lastFramedPhotoPath = framedPhoto;
 
             // Update guest record

@@ -102,6 +102,8 @@
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
@@ -131,11 +133,16 @@
                             </StackPanel>
 
                             <StackPanel Grid.Column="10">
+                                <TextBlock Text="KELVIN" Foreground="#A1A1AA" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <ComboBox x:Name="cmbKelvin" SelectionChanged="CmbKelvin_SelectionChanged" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="12">
                                 <TextBlock Text="FLASH" Foreground="#A1A1AA" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4" />
                                 <ComboBox x:Name="cmbFlash" SelectionChanged="CmbFlash_SelectionChanged" />
                             </StackPanel>
 
-                            <Button Grid.Column="12" Content="AF" Click="BtnAutoFocus_Click" ToolTip="Trigger Auto Focus"
+                            <Button Grid.Column="14" Content="AF" Click="BtnAutoFocus_Click" ToolTip="Trigger Auto Focus"
                                     VerticalAlignment="Bottom" Style="{StaticResource ShadcnSecondaryButton}" Padding="14,8" />
                         </Grid>
                     </Border>
@@ -167,7 +174,14 @@
                         </Grid>
 
                         <TextBlock Text="Photo Preset / Look" Foreground="#E4E4E7" FontSize="12" FontWeight="Medium" Margin="0,0,0,6" />
-                        <ComboBox x:Name="cmbPresets" Margin="0,0,0,20" SelectionChanged="CmbPresets_SelectionChanged" />
+                        <ComboBox x:Name="cmbPresets" Margin="0,0,0,14" SelectionChanged="CmbPresets_SelectionChanged" />
+
+                        <DockPanel Margin="0,0,0,4">
+                            <TextBlock Text="White Balance Warmth (Cool ↔ Warm)" Foreground="#E4E4E7" FontSize="12" FontWeight="Medium" DockPanel.Dock="Left" />
+                            <TextBlock x:Name="txtWbWarmthVal" Text="0" Foreground="#A1A1AA" FontSize="12" FontWeight="SemiBold" DockPanel.Dock="Right" HorizontalAlignment="Right" />
+                        </DockPanel>
+                        <Slider x:Name="sldWbWarmth" Minimum="-20" Maximum="20" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="0" Margin="0,0,0,18" ValueChanged="SldWbWarmth_ValueChanged" />
 
                         <!-- Primary Capture CTA -->
                         <Button x:Name="btnCaptureCountdown" Click="BtnCaptureCountdown_Click"

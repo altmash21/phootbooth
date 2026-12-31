@@ -24,7 +24,7 @@ namespace PhotoBoothPro.Core
             "B&W Soft Portrait"
         };
 
-        public static string ProcessPhoto(string rawPhotoPath, string overlayPath, string outputFolder, string guestId, string presetName = null, double targetAspect = 0, string logoPath = null, string darkLogoPath = null, IList<LogoEntry> logos = null)
+        public static string ProcessPhoto(string rawPhotoPath, string overlayPath, string outputFolder, string guestId, string presetName = null, double targetAspect = 0, string logoPath = null, string darkLogoPath = null, IList<LogoEntry> logos = null, int wbWarmth = 0)
         {
             if (!File.Exists(rawPhotoPath)) return rawPhotoPath;
 
@@ -77,10 +77,10 @@ namespace PhotoBoothPro.Core
                                 GraphicsUnit.Pixel);
                         }
 
-                        // Apply color/tone preset before overlay so frame/logo stays color-accurate
-                        if (!string.IsNullOrEmpty(presetName) && presetName != "None (Original)")
+                        // Apply color/tone preset & WB warmth before overlay so frame/logo stays color-accurate
+                        if ((!string.IsNullOrEmpty(presetName) && presetName != "None (Original)") || wbWarmth != 0)
                         {
-                            ApplyPreset(bitmap, presetName);
+                            ApplyPreset(bitmap, presetName, wbWarmth);
                         }
 
                         // Draw overlay frame if provided and exists, and measure its border thickness so logos stay inside
@@ -199,24 +199,26 @@ namespace PhotoBoothPro.Core
 
         private static readonly object _lutLock = new object();
         private static string _cachedPresetName;
+        private static int _cachedWbWarmth;
         private static byte[] _cachedLutR;
         private static byte[] _cachedLutG;
         private static byte[] _cachedLutB;
         private static int _cachedSatFixed;
         private static bool _cachedMono;
 
-        private static bool TryGetPresetParams(string presetName, out byte[] lutR, out byte[] lutG, out byte[] lutB, out int satFixed, out bool monochrome)
+        private static bool TryGetPresetParams(string presetName, int wbWarmth, out byte[] lutR, out byte[] lutG, out byte[] lutB, out int satFixed, out bool monochrome)
         {
             lutR = null; lutG = null; lutB = null;
             satFixed = 256;
             monochrome = false;
 
-            if (string.IsNullOrEmpty(presetName) || presetName == "None (Original)")
+            bool hasPreset = !string.IsNullOrEmpty(presetName) && presetName != "None (Original)";
+            if (!hasPreset && wbWarmth == 0)
                 return false;
 
             lock (_lutLock)
             {
-                if (_cachedPresetName == presetName && _cachedLutR != null)
+                if (_cachedPresetName == (presetName ?? "") && _cachedWbWarmth == wbWarmth && _cachedLutR != null)
                 {
                     lutR = _cachedLutR;
                     lutG = _cachedLutG;
@@ -266,8 +268,12 @@ namespace PhotoBoothPro.Core
                         contrast = 1.06; shadowLift = 16.0; highlightRolloff = 8.0;
                         monochrome = true;
                         break;
-                    default:
-                        return false;
+                }
+
+                if (wbWarmth != 0)
+                {
+                    warmthR *= (1.0 + wbWarmth * 0.006);
+                    warmthB *= (1.0 - wbWarmth * 0.006);
                 }
 
                 lutR = BuildToneLut(contrast, shadowLift, highlightRolloff, warmthR);
@@ -275,7 +281,8 @@ namespace PhotoBoothPro.Core
                 lutB = BuildToneLut(contrast, shadowLift, highlightRolloff, warmthB);
                 satFixed = (int)(saturation * 256.0);
 
-                _cachedPresetName = presetName;
+                _cachedPresetName = presetName ?? "";
+                _cachedWbWarmth = wbWarmth;
                 _cachedLutR = lutR;
                 _cachedLutG = lutG;
                 _cachedLutB = lutB;
@@ -285,12 +292,12 @@ namespace PhotoBoothPro.Core
             }
         }
 
-        public static void ApplyPresetToBuffer(byte[] pixels, int width, int height, int stride, int bytesPerPixel, string presetName)
+        public static void ApplyPresetToBuffer(byte[] pixels, int width, int height, int stride, int bytesPerPixel, string presetName, int wbWarmth = 0)
         {
             byte[] lutR, lutG, lutB;
             int satFixed;
             bool monochrome;
-            if (!TryGetPresetParams(presetName, out lutR, out lutG, out lutB, out satFixed, out monochrome))
+            if (!TryGetPresetParams(presetName, wbWarmth, out lutR, out lutG, out lutB, out satFixed, out monochrome))
                 return;
 
             for (int y = 0; y < height; y++)
@@ -393,12 +400,12 @@ namespace PhotoBoothPro.Core
             return count > 0 ? (sum / count) : 0;
         }
 
-        private static void ApplyPreset(Bitmap bitmap, string presetName)
+        private static void ApplyPreset(Bitmap bitmap, string presetName, int wbWarmth = 0)
         {
             byte[] lutR, lutG, lutB;
             int satFixed;
             bool monochrome;
-            if (!TryGetPresetParams(presetName, out lutR, out lutG, out lutB, out satFixed, out monochrome))
+            if (!TryGetPresetParams(presetName, wbWarmth, out lutR, out lutG, out lutB, out satFixed, out monochrome))
                 return;
 
             var rect = new Rectangle(0, 0, bitmap.Width, bitmap.Height);

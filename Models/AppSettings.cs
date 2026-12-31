@@ -41,6 +41,7 @@ namespace PhotoBoothPro.Models
         public string DarkLogoPath { get; set; }
         public string PhotoCropMode { get; set; }
         public List<LogoEntry> Logos { get; set; }
+        public int WhiteBalanceWarmth { get; set; }
 
         public AppSettings()
         {
@@ -62,6 +63,7 @@ namespace PhotoBoothPro.Models
             DarkLogoPath = string.Empty;
             PhotoCropMode = "Full Frame (Original)";
             Logos = new List<LogoEntry>();
+            WhiteBalanceWarmth = 0;
         }
     }
 }
