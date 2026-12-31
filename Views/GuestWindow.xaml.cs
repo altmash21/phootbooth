@@ -142,6 +142,7 @@ namespace PhotoBoothPro.Views
             {
                 imgReview.Visibility = Visibility.Collapsed;
                 imgLiveView.Visibility = Visibility.Visible;
+                borderFooterPrompt.Visibility = Visibility.Visible;
 
                 _currentCount = seconds;
                 _onCountdownFinished = onFinished;
@@ -202,6 +203,7 @@ namespace PhotoBoothPro.Views
 
                     imgReview.Source = bitmap;
                     imgReview.Visibility = Visibility.Visible;
+                    borderFooterPrompt.Visibility = Visibility.Collapsed;
 
                     if (_reviewTimer != null) _reviewTimer.Stop();
                     if (durationSeconds > 0)
@@ -212,6 +214,7 @@ namespace PhotoBoothPro.Views
                         {
                             _reviewTimer.Stop();
                             imgReview.Visibility = Visibility.Collapsed;
+                            borderFooterPrompt.Visibility = Visibility.Visible;
                         };
                         _reviewTimer.Start();
                     }
@@ -229,6 +232,7 @@ namespace PhotoBoothPro.Views
             {
                 if (_reviewTimer != null) _reviewTimer.Stop();
                 imgReview.Visibility = Visibility.Collapsed;
+                borderFooterPrompt.Visibility = Visibility.Visible;
             }));
         }
 

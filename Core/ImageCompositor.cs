@@ -122,10 +122,10 @@ namespace PhotoBoothPro.Core
 
                             if (hasFrame)
                             {
-                                int detectedRight = (int)(srcW * (frameRightPct > 0 ? frameRightPct : 0.06));
+                                int detectedRight = (int)(srcW * (frameRightPct > 0 ? frameRightPct : 0.05));
                                 int detectedBottom = (int)(srcH * (frameBottomPct > 0 ? frameBottomPct : 0.06));
-                                marginRight = Math.Max(baseMargin, detectedRight + baseMargin);
-                                marginBottom = Math.Max(baseMargin, detectedBottom + baseMargin);
+                                marginRight = Math.Max((int)(srcW * 0.05), detectedRight + baseMargin);
+                                marginBottom = Math.Max((int)(srcH * 0.06), detectedBottom + baseMargin);
                             }
 
                             int gap = Math.Max(14, (int)(srcW * 0.02));
