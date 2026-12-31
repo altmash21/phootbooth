@@ -6,7 +6,8 @@
         WindowStartupLocation="Manual"
         Background="Black"
         WindowState="Normal">
-    <Grid ClipToBounds="True">
+    <Grid x:Name="rootHost" Background="#000000" ClipToBounds="True" SizeChanged="RootHost_SizeChanged">
+      <Grid x:Name="guestStage" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
         <!-- Layer 1: Live Preview Video Feed (Mirrored like selfie camera) -->
         <Image x:Name="imgLiveView" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" 
                RenderOptions.BitmapScalingMode="LowQuality" RenderTransformOrigin="0.5,0.5">
@@ -51,5 +52,6 @@
 
         <!-- Layer 5: Camera Shutter White Flash Overlay -->
         <Rectangle x:Name="rectFlash" Fill="White" Opacity="0" IsHitTestVisible="False" />
+      </Grid>
     </Grid>
 </Window>

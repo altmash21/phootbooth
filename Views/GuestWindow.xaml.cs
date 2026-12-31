@@ -121,11 +121,16 @@ namespace PhotoBoothPro.Views
             }));
         }
 
+        private string _currentOrientation = "Horizontal";
+        private bool _isSingleMonitor = true;
+
         public void ApplyOrientation(string orientation, bool isSingleMonitor)
         {
             Dispatcher.Invoke(new Action(() =>
             {
-                bool isVertical = string.Equals(orientation, "Vertical", StringComparison.OrdinalIgnoreCase);
+                _currentOrientation = string.IsNullOrEmpty(orientation) ? "Horizontal" : orientation;
+                _isSingleMonitor = isSingleMonitor;
+                bool isVertical = string.Equals(_currentOrientation, "Vertical", StringComparison.OrdinalIgnoreCase);
 
                 if (isSingleMonitor)
                 {
@@ -145,7 +150,52 @@ namespace PhotoBoothPro.Views
                 txtEventTitle.FontSize = isVertical ? 18 : 24;
                 txtGuestGreeting.FontSize = isVertical ? 16 : 20;
                 txtFooterPrompt.FontSize = isVertical ? 15 : 18;
+
+                UpdateGuestStageBounds();
             }));
+        }
+
+        private void RootHost_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            UpdateGuestStageBounds();
+        }
+
+        private void UpdateGuestStageBounds()
+        {
+            double availW = rootHost.ActualWidth;
+            double availH = rootHost.ActualHeight;
+            if (availW <= 0 || availH <= 0) return;
+
+            bool isVertical = string.Equals(_currentOrientation, "Vertical", StringComparison.OrdinalIgnoreCase);
+
+            if (_isSingleMonitor)
+            {
+                guestStage.Width = availW;
+                guestStage.Height = availH;
+                return;
+            }
+
+            // On a secondary monitor, if the monitor's physical orientation already matches the chosen mode, fill it.
+            // Otherwise constrain guestStage to 16:9 (Horizontal) or 9:16 (Vertical) centered on the black screen.
+            bool monitorIsVertical = availH > availW;
+            if (monitorIsVertical == isVertical)
+            {
+                guestStage.Width = availW;
+                guestStage.Height = availH;
+                return;
+            }
+
+            double targetAspect = isVertical ? (9.0 / 16.0) : (16.0 / 9.0);
+            double w = availW;
+            double h = w / targetAspect;
+            if (h > availH)
+            {
+                h = availH;
+                w = h * targetAspect;
+            }
+
+            guestStage.Width = Math.Max(1, w);
+            guestStage.Height = Math.Max(1, h);
         }
 
         public void StartCountdown(int seconds, Action onFinished)
