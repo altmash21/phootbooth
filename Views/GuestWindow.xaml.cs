@@ -1,0 +1,174 @@
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using PhotoBoothPro.Core;
+
+namespace PhotoBoothPro.Views
+{
+    public partial class GuestWindow : Window
+    {
+        private DispatcherTimer _countdownTimer;
+        private int _currentCount = 0;
+        private Action _onCountdownFinished;
+        private DispatcherTimer _reviewTimer;
+
+        public GuestWindow()
+        {
+            InitializeComponent();
+            txtEventTitle.Text = ConfigManager.Current.EventName.ToUpper();
+            CameraManager.Instance.FrameAvailable += CameraManager_FrameAvailable;
+            if (CameraManager.Instance.LiveViewBitmap != null)
+            {
+                imgLiveView.Source = CameraManager.Instance.LiveViewBitmap;
+            }
+        }
+
+        private void CameraManager_FrameAvailable(BitmapSource frame)
+        {
+            if (imgLiveView.Source != frame)
+            {
+                imgLiveView.Source = frame;
+            }
+        }
+
+        public void SetGuestGreeting(string name)
+        {
+            Dispatcher.Invoke(new Action(() =>
+            {
+                txtGuestGreeting.Text = string.IsNullOrWhiteSpace(name) ? "Strike a Pose!" : string.Format("Welcome, {0}!", name);
+            }));
+        }
+
+        public void ApplyOrientation(string orientation, bool isSingleMonitor)
+        {
+            Dispatcher.Invoke(new Action(() =>
+            {
+                bool isVertical = string.Equals(orientation, "Vertical", StringComparison.OrdinalIgnoreCase);
+
+                if (isSingleMonitor)
+                {
+                    WindowState = WindowState.Normal;
+                    if (isVertical)
+                    {
+                        Width = 540;
+                        Height = 860;
+                    }
+                    else
+                    {
+                        Width = 800;
+                        Height = 550;
+                    }
+                }
+
+                txtEventTitle.FontSize = isVertical ? 18 : 24;
+                txtGuestGreeting.FontSize = isVertical ? 16 : 20;
+                txtFooterPrompt.FontSize = isVertical ? 15 : 18;
+            }));
+        }
+
+        public void StartCountdown(int seconds, Action onFinished)
+        {
+            Dispatcher.Invoke(new Action(() =>
+            {
+                imgReview.Visibility = Visibility.Collapsed;
+                imgLiveView.Visibility = Visibility.Visible;
+
+                _currentCount = seconds;
+                _onCountdownFinished = onFinished;
+
+                txtCountdownNumber.Text = _currentCount.ToString();
+                gridCountdown.Visibility = Visibility.Visible;
+
+                _countdownTimer = new DispatcherTimer();
+                _countdownTimer.Interval = TimeSpan.FromSeconds(1);
+                _countdownTimer.Tick += CountdownTimer_Tick;
+                _countdownTimer.Start();
+            }));
+        }
+
+        private void CountdownTimer_Tick(object sender, EventArgs e)
+        {
+            _currentCount--;
+            if (_currentCount > 0)
+            {
+                txtCountdownNumber.Text = _currentCount.ToString();
+            }
+            else if (_currentCount == 0)
+            {
+                txtCountdownNumber.Text = "OK";
+                txtCountdownSub.Text = "SMILE!";
+            }
+            else
+            {
+                _countdownTimer.Stop();
+                gridCountdown.Visibility = Visibility.Collapsed;
+                TriggerFlashAnimation();
+                if (_onCountdownFinished != null) _onCountdownFinished();
+            }
+        }
+
+        public void TriggerFlashAnimation()
+        {
+            Dispatcher.Invoke(new Action(() =>
+            {
+                var anim = new DoubleAnimation(1.0, 0.0, TimeSpan.FromMilliseconds(400));
+                rectFlash.BeginAnimation(UIElement.OpacityProperty, anim);
+            }));
+        }
+
+        public void ShowReviewPhoto(string photoPath, int durationSeconds)
+        {
+            Dispatcher.Invoke(new Action(() =>
+            {
+                if (!File.Exists(photoPath)) return;
+
+                try
+                {
+                    var bitmap = new BitmapImage();
+                    bitmap.BeginInit();
+                    bitmap.UriSource = new Uri(photoPath);
+                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                    bitmap.EndInit();
+
+                    imgReview.Source = bitmap;
+                    imgReview.Visibility = Visibility.Visible;
+
+                    if (_reviewTimer != null) _reviewTimer.Stop();
+                    if (durationSeconds > 0)
+                    {
+                        _reviewTimer = new DispatcherTimer();
+                        _reviewTimer.Interval = TimeSpan.FromSeconds(durationSeconds);
+                        _reviewTimer.Tick += (s, args) =>
+                        {
+                            _reviewTimer.Stop();
+                            imgReview.Visibility = Visibility.Collapsed;
+                        };
+                        _reviewTimer.Start();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Error showing review: " + ex.Message);
+                }
+            }));
+        }
+
+        public void HideReviewPhoto()
+        {
+            Dispatcher.Invoke(new Action(() =>
+            {
+                if (_reviewTimer != null) _reviewTimer.Stop();
+                imgReview.Visibility = Visibility.Collapsed;
+            }));
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            CameraManager.Instance.FrameAvailable -= CameraManager_FrameAvailable;
+            base.OnClosed(e);
+        }
+    }
+}

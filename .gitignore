@@ -1,0 +1,13 @@
+# Build outputs
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Runtime captures, session data & local settings
+Captures/
+settings.json
+sessions.json
+crash.log
+.stfolder/

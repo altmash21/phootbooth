@@ -1,0 +1,117 @@
+<Window x:Class="PhotoBoothPro.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings — PhotoBooth Pro" 
+        Height="620" Width="680"
+        WindowStartupLocation="CenterOwner"
+        Background="#09090B"
+        FontFamily="Segoe UI">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <TextBlock Text="PhotoBooth Configuration" FontSize="18" FontWeight="SemiBold" Foreground="#FAFAFA" />
+            <TextBlock Text="Customize event details, printer, overlays, and WhatsApp message." FontSize="13" Foreground="#A1A1AA" Margin="0,2,0,0" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Event Name" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                <TextBox x:Name="txtEventName" Margin="0,0,0,16" />
+
+                <TextBlock Text="Target Printer" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                <ComboBox x:Name="cmbPrinters" Margin="0,0,0,16" />
+
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Print Format / Dimensions" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                        <ComboBox x:Name="cmbPrintFormat" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Print Scaling" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                        <ComboBox x:Name="cmbPrintFit" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                    <CheckBox x:Name="chkAutoPrint" Content="Auto-Print immediately after capture" Foreground="#FAFAFA" VerticalAlignment="Center" Margin="0,0,24,0" />
+                    <TextBlock Text="Copies:" Foreground="#A1A1AA" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox x:Name="txtCopies" Width="54" Text="1" HorizontalContentAlignment="Center" />
+                </StackPanel>
+
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Countdown Delay (Seconds)" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                        <ComboBox x:Name="cmbCountdown">
+                            <ComboBoxItem Content="1" />
+                            <ComboBoxItem Content="2" />
+                            <ComboBoxItem Content="3" IsSelected="True" />
+                            <ComboBoxItem Content="5" />
+                            <ComboBoxItem Content="10" />
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Photo Review Duration (Seconds)" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                        <ComboBox x:Name="cmbReviewTime">
+                            <ComboBoxItem Content="3" />
+                            <ComboBoxItem Content="5" IsSelected="True" />
+                            <ComboBoxItem Content="8" />
+                            <ComboBoxItem Content="10" />
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="Guest Screen Orientation" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                <ComboBox x:Name="cmbGuestOrientation" Margin="0,0,0,16">
+                    <ComboBoxItem Content="Horizontal" IsSelected="True" />
+                    <ComboBoxItem Content="Vertical" />
+                </ComboBox>
+
+                <TextBlock Text="Frame / Sponsor Overlay (Transparent PNG)" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="txtOverlayPath" Grid.Column="0" Margin="0,0,10,0" IsReadOnly="True" />
+                    <Button Grid.Column="1" Content="Browse..." Click="BtnBrowseOverlay_Click" Style="{StaticResource ShadcnOutlineButton}" />
+                </Grid>
+
+                <TextBlock Text="Captures Storage Folder" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="txtCaptureFolder" Grid.Column="0" Margin="0,0,10,0" />
+                    <Button Grid.Column="1" Content="Open Folder" Click="BtnOpenFolder_Click" Style="{StaticResource ShadcnOutlineButton}" />
+                </Grid>
+
+                <TextBlock Text="WhatsApp Message Template" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                <TextBox x:Name="txtWhatsAppTemplate" Height="70" TextWrapping="Wrap" AcceptsReturn="True" Margin="0,0,0,6" />
+                <TextBlock Text="Use {Name} for guest name, {EventName} for event name." Foreground="#71717A" FontSize="11" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Padding="0,16,0,0" BorderBrush="#27272A" BorderThickness="0,1,0,0">
+            <DockPanel LastChildFill="False">
+                <Button Content="Save &amp; Close" Click="BtnSave_Click" DockPanel.Dock="Right"
+                        Style="{StaticResource ShadcnPrimaryButton}" Padding="20,10" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
