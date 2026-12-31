@@ -60,6 +60,7 @@ namespace PhotoBoothPro.Views
             UpdateGuestCountDisplay();
             UpdateCameraStatusUI();
             UpdateLivePreviewAspect();
+            RefreshBrandingUI();
             if (CameraManager.Instance.IsConnected)
             {
                 PopulateCameraExposureControls();
@@ -106,6 +107,40 @@ namespace PhotoBoothPro.Views
             else
             {
                 cmbOverlays.SelectedIndex = 0;
+            }
+            UpdateLiveOverlayPreview();
+        }
+
+        private void UpdateLiveOverlayPreview()
+        {
+            string overlayPath = ConfigManager.Current.SelectedFrameOverlay;
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(overlayPath) && File.Exists(overlayPath))
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.UriSource = new Uri(overlayPath);
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.EndInit();
+                    imgLiveOverlay.Source = bmp;
+                    imgLiveOverlay.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    imgLiveOverlay.Source = null;
+                    imgLiveOverlay.Visibility = Visibility.Collapsed;
+                }
+            }
+            catch
+            {
+                imgLiveOverlay.Source = null;
+                imgLiveOverlay.Visibility = Visibility.Collapsed;
+            }
+
+            if (_guestWindow != null && _guestWindow.IsLoaded)
+            {
+                _guestWindow.SetOverlay(overlayPath);
             }
         }
 
@@ -273,8 +308,46 @@ namespace PhotoBoothPro.Views
                 if (_guestWindow != null && _guestWindow.IsLoaded)
                 {
                     _guestWindow.ApplyOrientation(ConfigManager.Current.GuestScreenOrientation, Screen.AllScreens.Length <= 1);
+                    _guestWindow.RefreshBranding();
                 }
+                RefreshBrandingUI();
                 UpdateLivePreviewAspect();
+            }
+        }
+
+        private void RefreshBrandingUI()
+        {
+            if (!string.IsNullOrWhiteSpace(ConfigManager.Current.EventName))
+            {
+                txtAdminBrandName.Text = ConfigManager.Current.EventName;
+            }
+
+            string logoPath = ConfigManager.Current.LogoPath;
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
+                {
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.UriSource = new Uri(logoPath);
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.EndInit();
+                    imgAdminLogo.Source = bmp;
+                    imgAdminLogo.Visibility = Visibility.Visible;
+                    txtAdminLogoFallback.Visibility = Visibility.Collapsed;
+                }
+                else
+                {
+                    imgAdminLogo.Source = null;
+                    imgAdminLogo.Visibility = Visibility.Collapsed;
+                    txtAdminLogoFallback.Visibility = Visibility.Visible;
+                }
+            }
+            catch
+            {
+                imgAdminLogo.Source = null;
+                imgAdminLogo.Visibility = Visibility.Collapsed;
+                txtAdminLogoFallback.Visibility = Visibility.Visible;
             }
         }
 
@@ -283,12 +356,8 @@ namespace PhotoBoothPro.Views
             UpdateLivePreviewAspect();
         }
 
-        private void UpdateLivePreviewAspect()
+        private double GetGuestScreenTargetAspect()
         {
-            double availW = livePreviewContainer.ActualWidth;
-            double availH = livePreviewContainer.ActualHeight;
-            if (availW <= 0 || availH <= 0) return;
-
             bool isVertical = string.Equals(ConfigManager.Current.GuestScreenOrientation, "Vertical", StringComparison.OrdinalIgnoreCase);
             double targetAspect = isVertical ? (9.0 / 16.0) : (16.0 / 9.0);
 
@@ -305,6 +374,16 @@ namespace PhotoBoothPro.Views
                     }
                 }
             }
+            return targetAspect;
+        }
+
+        private void UpdateLivePreviewAspect()
+        {
+            double availW = livePreviewContainer.ActualWidth;
+            double availH = livePreviewContainer.ActualHeight;
+            if (availW <= 0 || availH <= 0) return;
+
+            double targetAspect = GetGuestScreenTargetAspect();
 
             double w = availW;
             double h = w / targetAspect;
@@ -403,6 +482,38 @@ namespace PhotoBoothPro.Views
             }
         }
 
+        private void BtnAddFrame_Click(object sender, RoutedEventArgs e)
+        {
+            var ofd = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = "PNG Frame Overlay (*.png)|*.png|All Files (*.*)|*.*",
+                Title = "Add Frame / Sponsor Overlay"
+            };
+            if (ofd.ShowDialog() == true)
+            {
+                try
+                {
+                    string overlaysDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Overlays");
+                    if (!Directory.Exists(overlaysDir)) Directory.CreateDirectory(overlaysDir);
+
+                    string fileName = Path.GetFileName(ofd.FileName);
+                    string destPath = Path.Combine(overlaysDir, fileName);
+                    if (!string.Equals(Path.GetFullPath(ofd.FileName), Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
+                    {
+                        File.Copy(ofd.FileName, destPath, true);
+                    }
+
+                    ConfigManager.Current.SelectedFrameOverlay = destPath;
+                    ConfigManager.Save();
+                    LoadOverlaysList();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Could not add frame: " + ex.Message, "Add Frame", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+        }
+
         private void CmbOverlays_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             string selected = cmbOverlays.SelectedItem as string;
@@ -417,6 +528,7 @@ namespace PhotoBoothPro.Views
                     string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Overlays", selected);
                     ConfigManager.Current.SelectedFrameOverlay = path;
                 }
+                UpdateLiveOverlayPreview();
             }
         }
 
@@ -476,7 +588,20 @@ namespace PhotoBoothPro.Views
             string overlay = ConfigManager.Current.SelectedFrameOverlay;
             string outputFolder = ConfigManager.Current.CaptureFolder;
 
-            string framedPhoto = ImageCompositor.ProcessPhoto(rawPhotoPath, overlay, outputFolder, _currentGuest.Id, ConfigManager.Current.SelectedPreset);
+            double cropAspect = string.Equals(ConfigManager.Current.PhotoCropMode, "Cropped (Match Guest Screen)", StringComparison.OrdinalIgnoreCase)
+                ? GetGuestScreenTargetAspect()
+                : 0;
+
+            string framedPhoto = ImageCompositor.ProcessPhoto(
+                rawPhotoPath,
+                overlay,
+                outputFolder,
+                _currentGuest.Id,
+                ConfigManager.Current.SelectedPreset,
+                cropAspect,
+                ConfigManager.Current.LogoPath,
+                ConfigManager.Current.DarkLogoPath,
+                ConfigManager.Current.Logos);
             _lastFramedPhotoPath = framedPhoto;
 
             // Update guest record

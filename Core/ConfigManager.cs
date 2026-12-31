@@ -84,6 +84,40 @@ namespace PhotoBoothPro.Core
                     Save();
                 }
             }
+
+            if (_current.Logos == null)
+            {
+                _current.Logos = new System.Collections.Generic.List<LogoEntry>();
+            }
+
+            // Migrate single legacy logo into Logos list if needed
+            if (_current.Logos.Count == 0 && (!string.IsNullOrWhiteSpace(_current.LogoPath) || !string.IsNullOrWhiteSpace(_current.DarkLogoPath)))
+            {
+                _current.Logos.Add(new LogoEntry
+                {
+                    Name = "Logo 1",
+                    WhiteLogoPath = _current.LogoPath,
+                    BlackLogoPath = _current.DarkLogoPath
+                });
+                Save();
+            }
+
+            // Remap logo paths if copied from another PC
+            bool remappedLogo = false;
+            foreach (var entry in _current.Logos)
+            {
+                if (!string.IsNullOrWhiteSpace(entry.WhiteLogoPath) && !File.Exists(entry.WhiteLogoPath))
+                {
+                    string local = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logos", Path.GetFileName(entry.WhiteLogoPath));
+                    if (File.Exists(local)) { entry.WhiteLogoPath = local; remappedLogo = true; }
+                }
+                if (!string.IsNullOrWhiteSpace(entry.BlackLogoPath) && !File.Exists(entry.BlackLogoPath))
+                {
+                    string local = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logos", Path.GetFileName(entry.BlackLogoPath));
+                    if (File.Exists(local)) { entry.BlackLogoPath = local; remappedLogo = true; }
+                }
+            }
+            if (remappedLogo) Save();
         }
 
         public static void Save()

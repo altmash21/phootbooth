@@ -24,6 +24,73 @@ namespace PhotoBoothPro.Views
             {
                 imgLiveView.Source = CameraManager.Instance.LiveViewBitmap;
             }
+            SetOverlay(ConfigManager.Current.SelectedFrameOverlay);
+            RefreshBranding();
+        }
+
+        public void RefreshBranding()
+        {
+            Dispatcher.Invoke(new Action(() =>
+            {
+                txtEventTitle.Text = ConfigManager.Current.EventName.ToUpper();
+                string logoPath = ConfigManager.Current.LogoPath;
+                try
+                {
+                    if (!string.IsNullOrWhiteSpace(logoPath) && File.Exists(logoPath))
+                    {
+                        var bmp = new BitmapImage();
+                        bmp.BeginInit();
+                        bmp.UriSource = new Uri(logoPath);
+                        bmp.CacheOption = BitmapCacheOption.OnLoad;
+                        bmp.EndInit();
+                        imgGuestLogo.Source = bmp;
+                        imgGuestLogo.Visibility = Visibility.Visible;
+                        txtGuestLogoFallback.Visibility = Visibility.Collapsed;
+                    }
+                    else
+                    {
+                        imgGuestLogo.Source = null;
+                        imgGuestLogo.Visibility = Visibility.Collapsed;
+                        txtGuestLogoFallback.Visibility = Visibility.Visible;
+                    }
+                }
+                catch
+                {
+                    imgGuestLogo.Source = null;
+                    imgGuestLogo.Visibility = Visibility.Collapsed;
+                    txtGuestLogoFallback.Visibility = Visibility.Visible;
+                }
+            }));
+        }
+
+        public void SetOverlay(string overlayPath)
+        {
+            Dispatcher.Invoke(new Action(() =>
+            {
+                try
+                {
+                    if (!string.IsNullOrWhiteSpace(overlayPath) && File.Exists(overlayPath))
+                    {
+                        var bmp = new BitmapImage();
+                        bmp.BeginInit();
+                        bmp.UriSource = new Uri(overlayPath);
+                        bmp.CacheOption = BitmapCacheOption.OnLoad;
+                        bmp.EndInit();
+                        imgOverlay.Source = bmp;
+                        imgOverlay.Visibility = Visibility.Visible;
+                    }
+                    else
+                    {
+                        imgOverlay.Source = null;
+                        imgOverlay.Visibility = Visibility.Collapsed;
+                    }
+                }
+                catch
+                {
+                    imgOverlay.Source = null;
+                    imgOverlay.Visibility = Visibility.Collapsed;
+                }
+            }));
         }
 
         private void CameraManager_FrameAvailable(BitmapSource frame)

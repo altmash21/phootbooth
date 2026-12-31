@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
+using PhotoBoothPro.Models;
 
 namespace PhotoBoothPro.Core
 {
@@ -22,7 +24,7 @@ namespace PhotoBoothPro.Core
             "B&W Soft Portrait"
         };
 
-        public static string ProcessPhoto(string rawPhotoPath, string overlayPath, string outputFolder, string guestId, string presetName = null)
+        public static string ProcessPhoto(string rawPhotoPath, string overlayPath, string outputFolder, string guestId, string presetName = null, double targetAspect = 0, string logoPath = null, string darkLogoPath = null, IList<LogoEntry> logos = null)
         {
             if (!File.Exists(rawPhotoPath)) return rawPhotoPath;
 
@@ -33,8 +35,32 @@ namespace PhotoBoothPro.Core
             {
                 using (var rawImage = Image.FromFile(rawPhotoPath))
                 {
-                    // Create canvas with same dimensions as captured photo
-                    using (var bitmap = new Bitmap(rawImage.Width, rawImage.Height, PixelFormat.Format24bppRgb))
+                    int srcX = 0;
+                    int srcY = 0;
+                    int srcW = rawImage.Width;
+                    int srcH = rawImage.Height;
+
+                    if (targetAspect > 0.05)
+                    {
+                        double srcAspect = (double)rawImage.Width / rawImage.Height;
+                        if (srcAspect > targetAspect)
+                        {
+                            srcH = rawImage.Height;
+                            srcW = Math.Max(1, (int)Math.Round(srcH * targetAspect));
+                            srcX = (rawImage.Width - srcW) / 2;
+                            srcY = 0;
+                        }
+                        else if (srcAspect < targetAspect)
+                        {
+                            srcW = rawImage.Width;
+                            srcH = Math.Max(1, (int)Math.Round(srcW / targetAspect));
+                            srcX = 0;
+                            srcY = (rawImage.Height - srcH) / 2;
+                        }
+                    }
+
+                    // Create canvas with final (full or cropped) dimensions
+                    using (var bitmap = new Bitmap(srcW, srcH, PixelFormat.Format24bppRgb))
                     {
                         using (var graphics = Graphics.FromImage(bitmap))
                         {
@@ -43,8 +69,12 @@ namespace PhotoBoothPro.Core
                             graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
                             graphics.CompositingQuality = CompositingQuality.HighQuality;
 
-                            // Draw original photo
-                            graphics.DrawImage(rawImage, 0, 0, rawImage.Width, rawImage.Height);
+                            // Draw original (or center-cropped) photo
+                            graphics.DrawImage(
+                                rawImage,
+                                new Rectangle(0, 0, srcW, srcH),
+                                new Rectangle(srcX, srcY, srcW, srcH),
+                                GraphicsUnit.Pixel);
                         }
 
                         // Apply color/tone preset before overlay so frame/logo stays color-accurate
@@ -63,7 +93,70 @@ namespace PhotoBoothPro.Core
                                 graphics.SmoothingMode = SmoothingMode.HighQuality;
                                 graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
                                 graphics.CompositingQuality = CompositingQuality.HighQuality;
-                                graphics.DrawImage(overlayImage, 0, 0, rawImage.Width, rawImage.Height);
+                                graphics.DrawImage(overlayImage, 0, 0, srcW, srcH);
+                            }
+                        }
+
+                        // Stamp brand/event logos in bottom-right row (each auto-picks white vs black based on its own region brightness)
+                        var logoList = new List<LogoEntry>();
+                        if (logos != null && logos.Count > 0)
+                        {
+                            logoList.AddRange(logos);
+                        }
+                        else if (!string.IsNullOrWhiteSpace(logoPath) || !string.IsNullOrWhiteSpace(darkLogoPath))
+                        {
+                            logoList.Add(new LogoEntry { WhiteLogoPath = logoPath, BlackLogoPath = darkLogoPath });
+                        }
+
+                        if (logoList.Count > 0)
+                        {
+                            int margin = Math.Max(20, (int)(Math.Min(srcW, srcH) * 0.03));
+                            int gap = Math.Max(14, (int)(srcW * 0.02));
+                            int maxLogoW = Math.Max(40, (int)(srcW * 0.16));
+                            int maxLogoH = Math.Max(40, (int)(srcH * 0.11));
+                            int cursorRight = srcW - margin;
+
+                            using (var graphics = Graphics.FromImage(bitmap))
+                            {
+                                graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                                graphics.SmoothingMode = SmoothingMode.HighQuality;
+                                graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                                graphics.CompositingQuality = CompositingQuality.HighQuality;
+
+                                for (int i = logoList.Count - 1; i >= 0; i--)
+                                {
+                                    var entry = logoList[i];
+                                    bool hasWhite = !string.IsNullOrWhiteSpace(entry.WhiteLogoPath) && File.Exists(entry.WhiteLogoPath);
+                                    bool hasBlack = !string.IsNullOrWhiteSpace(entry.BlackLogoPath) && File.Exists(entry.BlackLogoPath);
+                                    if (!hasWhite && !hasBlack) continue;
+
+                                    string measurePath = hasWhite ? entry.WhiteLogoPath : entry.BlackLogoPath;
+                                    int logoW, logoH;
+                                    using (var sizeProbe = Image.FromFile(measurePath))
+                                    {
+                                        float ratio = Math.Min((float)maxLogoW / sizeProbe.Width, (float)maxLogoH / sizeProbe.Height);
+                                        logoW = Math.Max(1, (int)(sizeProbe.Width * ratio));
+                                        logoH = Math.Max(1, (int)(sizeProbe.Height * ratio));
+                                    }
+
+                                    int posX = cursorRight - logoW;
+                                    int posY = srcH - logoH - margin;
+                                    if (posX < margin) break;
+
+                                    string chosenLogo = measurePath;
+                                    if (hasWhite && hasBlack)
+                                    {
+                                        double avgLuma = SampleRegionBrightness(bitmap, posX, posY, logoW, logoH);
+                                        chosenLogo = avgLuma >= 135.0 ? entry.BlackLogoPath : entry.WhiteLogoPath;
+                                    }
+
+                                    using (var logoImage = Image.FromFile(chosenLogo))
+                                    {
+                                        graphics.DrawImage(logoImage, posX, posY, logoW, logoH);
+                                    }
+
+                                    cursorRight = posX - gap;
+                                }
                             }
                         }
 
@@ -216,6 +309,30 @@ namespace PhotoBoothPro.Core
                     }
                 }
             }
+        }
+
+        private static double SampleRegionBrightness(Bitmap bitmap, int startX, int startY, int boxW, int boxH)
+        {
+            startX = Math.Max(0, startX);
+            startY = Math.Max(0, startY);
+            int endX = Math.Min(bitmap.Width - 1, startX + boxW);
+            int endY = Math.Min(bitmap.Height - 1, startY + boxH);
+
+            int stepX = Math.Max(1, (endX - startX) / 10);
+            int stepY = Math.Max(1, (endY - startY) / 10);
+
+            double sum = 0;
+            int count = 0;
+            for (int y = startY; y <= endY; y += stepY)
+            {
+                for (int x = startX; x <= endX; x += stepX)
+                {
+                    Color c = bitmap.GetPixel(x, y);
+                    sum += 0.299 * c.R + 0.587 * c.G + 0.114 * c.B;
+                    count++;
+                }
+            }
+            return count > 0 ? (sum / count) : 0;
         }
 
         private static void ApplyPreset(Bitmap bitmap, string presetName)

@@ -1,8 +1,26 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 
 namespace PhotoBoothPro.Models
 {
+    public class LogoEntry
+    {
+        public string Name { get; set; }
+        public string WhiteLogoPath { get; set; }
+        public string BlackLogoPath { get; set; }
+
+        public string DisplaySummary
+        {
+            get
+            {
+                string w = string.IsNullOrWhiteSpace(WhiteLogoPath) ? "None" : Path.GetFileName(WhiteLogoPath);
+                string b = string.IsNullOrWhiteSpace(BlackLogoPath) ? "None" : Path.GetFileName(BlackLogoPath);
+                return string.Format("White: {0}  |  Black: {1}", w, b);
+            }
+        }
+    }
+
     public class AppSettings
     {
         public string EventName { get; set; }
@@ -19,10 +37,14 @@ namespace PhotoBoothPro.Models
         public string SelectedPreset { get; set; }
         public string PrintFormat { get; set; }
         public string PrintFitMode { get; set; }
+        public string LogoPath { get; set; }
+        public string DarkLogoPath { get; set; }
+        public string PhotoCropMode { get; set; }
+        public List<LogoEntry> Logos { get; set; }
 
         public AppSettings()
         {
-            EventName = "Photo Booth Event";
+            EventName = "Azmi Events";
             CaptureFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Captures");
             SelectedPrinter = string.Empty;
             CountdownSeconds = 3;
@@ -36,6 +58,10 @@ namespace PhotoBoothPro.Models
             SelectedPreset = "iPhone Natural Pop";
             PrintFormat = "4x6 (10x15 cm)";
             PrintFitMode = "Fill (Borderless)";
+            LogoPath = string.Empty;
+            DarkLogoPath = string.Empty;
+            PhotoCropMode = "Full Frame (Original)";
+            Logos = new List<LogoEntry>();
         }
     }
 }

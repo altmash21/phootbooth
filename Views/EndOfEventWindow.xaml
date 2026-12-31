@@ -1,7 +1,7 @@
 <Window x:Class="PhotoBoothPro.Views.EndOfEventWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="End of Event — WhatsApp Dispatch &amp; Guest Gallery" 
+        Title="End of Event — Azmi Events" 
         Height="760" Width="1100"
         WindowStartupLocation="CenterScreen"
         Background="#09090B"

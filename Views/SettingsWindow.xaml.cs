@@ -11,9 +11,12 @@ namespace PhotoBoothPro.Views
 {
     public partial class SettingsWindow : Window
     {
+        private System.Collections.ObjectModel.ObservableCollection<LogoEntry> _logos = new System.Collections.ObjectModel.ObservableCollection<LogoEntry>();
+
         public SettingsWindow()
         {
             InitializeComponent();
+            lstLogos.ItemsSource = _logos;
             LoadCurrentSettings();
         }
 
@@ -22,6 +25,19 @@ namespace PhotoBoothPro.Views
             var s = ConfigManager.Current;
             txtEventName.Text = s.EventName;
             txtCaptureFolder.Text = s.CaptureFolder;
+            _logos.Clear();
+            if (s.Logos != null)
+            {
+                foreach (var entry in s.Logos)
+                {
+                    _logos.Add(new LogoEntry
+                    {
+                        Name = entry.Name,
+                        WhiteLogoPath = entry.WhiteLogoPath,
+                        BlackLogoPath = entry.BlackLogoPath
+                    });
+                }
+            }
             txtOverlayPath.Text = s.SelectedFrameOverlay;
             txtWhatsAppTemplate.Text = s.WhatsAppMessageTemplate;
             chkAutoPrint.IsChecked = s.AutoPrint;
@@ -78,6 +94,84 @@ namespace PhotoBoothPro.Views
                     break;
                 }
             }
+
+            // Saved Photo Framing
+            string cropMode = string.IsNullOrEmpty(s.PhotoCropMode) ? "Full Frame (Original)" : s.PhotoCropMode;
+            foreach (ComboBoxItem item in cmbPhotoCropMode.Items)
+            {
+                if (string.Equals(item.Content.ToString(), cropMode, StringComparison.OrdinalIgnoreCase))
+                {
+                    item.IsSelected = true;
+                    break;
+                }
+            }
+        }
+
+        private string PickAndCopyLogo(string title)
+        {
+            var ofd = new OpenFileDialog
+            {
+                Filter = "Image Files (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg|All Files (*.*)|*.*",
+                Title = title
+            };
+            if (ofd.ShowDialog() == true)
+            {
+                try
+                {
+                    string logosDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logos");
+                    if (!Directory.Exists(logosDir)) Directory.CreateDirectory(logosDir);
+                    string destPath = Path.Combine(logosDir, Path.GetFileName(ofd.FileName));
+                    if (!string.Equals(Path.GetFullPath(ofd.FileName), Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
+                    {
+                        File.Copy(ofd.FileName, destPath, true);
+                    }
+                    return destPath;
+                }
+                catch
+                {
+                    return ofd.FileName;
+                }
+            }
+            return null;
+        }
+
+        private void BtnBrowseLogo_Click(object sender, RoutedEventArgs e)
+        {
+            string path = PickAndCopyLogo("Upload White / Light Logo");
+            if (!string.IsNullOrEmpty(path)) txtLogoPath.Text = path;
+        }
+
+        private void BtnBrowseDarkLogo_Click(object sender, RoutedEventArgs e)
+        {
+            string path = PickAndCopyLogo("Upload Black / Dark Logo");
+            if (!string.IsNullOrEmpty(path)) txtDarkLogoPath.Text = path;
+        }
+
+        private void BtnAddLogo_Click(object sender, RoutedEventArgs e)
+        {
+            string white = txtLogoPath.Text.Trim();
+            string black = txtDarkLogoPath.Text.Trim();
+            if (string.IsNullOrEmpty(white) && string.IsNullOrEmpty(black))
+                return;
+
+            _logos.Add(new LogoEntry
+            {
+                Name = string.Format("Logo {0}", _logos.Count + 1),
+                WhiteLogoPath = white,
+                BlackLogoPath = black
+            });
+            txtLogoPath.Text = string.Empty;
+            txtDarkLogoPath.Text = string.Empty;
+        }
+
+        private void BtnRemoveLogo_Click(object sender, RoutedEventArgs e)
+        {
+            var btn = sender as Button;
+            var entry = btn != null ? btn.Tag as LogoEntry : null;
+            if (entry != null)
+            {
+                _logos.Remove(entry);
+            }
         }
 
         private void BtnBrowseOverlay_Click(object sender, RoutedEventArgs e)
@@ -89,7 +183,21 @@ namespace PhotoBoothPro.Views
             };
             if (ofd.ShowDialog() == true)
             {
-                txtOverlayPath.Text = ofd.FileName;
+                try
+                {
+                    string overlaysDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Overlays");
+                    if (!Directory.Exists(overlaysDir)) Directory.CreateDirectory(overlaysDir);
+                    string destPath = Path.Combine(overlaysDir, Path.GetFileName(ofd.FileName));
+                    if (!string.Equals(Path.GetFullPath(ofd.FileName), Path.GetFullPath(destPath), StringComparison.OrdinalIgnoreCase))
+                    {
+                        File.Copy(ofd.FileName, destPath, true);
+                    }
+                    txtOverlayPath.Text = destPath;
+                }
+                catch
+                {
+                    txtOverlayPath.Text = ofd.FileName;
+                }
             }
         }
 
@@ -111,6 +219,15 @@ namespace PhotoBoothPro.Views
             var s = ConfigManager.Current;
             s.EventName = txtEventName.Text.Trim();
             s.CaptureFolder = txtCaptureFolder.Text.Trim();
+            // If user picked paths in the input boxes and clicked Save without clicking + Add Logo, include them too
+            if (!string.IsNullOrWhiteSpace(txtLogoPath.Text) || !string.IsNullOrWhiteSpace(txtDarkLogoPath.Text))
+            {
+                BtnAddLogo_Click(null, null);
+            }
+
+            s.Logos = new System.Collections.Generic.List<LogoEntry>(_logos);
+            s.LogoPath = s.Logos.Count > 0 ? s.Logos[0].WhiteLogoPath : string.Empty;
+            s.DarkLogoPath = s.Logos.Count > 0 ? s.Logos[0].BlackLogoPath : string.Empty;
             s.SelectedFrameOverlay = txtOverlayPath.Text.Trim();
             s.WhatsAppMessageTemplate = txtWhatsAppTemplate.Text.Trim();
             s.AutoPrint = chkAutoPrint.IsChecked == true;
@@ -154,6 +271,12 @@ namespace PhotoBoothPro.Views
             if (oItem != null)
             {
                 s.GuestScreenOrientation = oItem.Content.ToString();
+            }
+
+            ComboBoxItem cropItem = cmbPhotoCropMode.SelectedItem as ComboBoxItem;
+            if (cropItem != null)
+            {
+                s.PhotoCropMode = cropItem.Content.ToString();
             }
 
             ConfigManager.Save();

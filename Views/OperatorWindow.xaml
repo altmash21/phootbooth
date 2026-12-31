@@ -1,7 +1,7 @@
 <Window x:Class="PhotoBoothPro.Views.OperatorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Operator Dashboard — PhotoBooth Pro" 
+        Title="Operator Dashboard — Azmi Events" 
         Height="840" Width="1300"
         WindowStartupLocation="CenterScreen"
         Background="#09090B"
@@ -18,8 +18,9 @@
             <DockPanel LastChildFill="False">
                 <!-- Branding -->
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-                    <TextBlock Text="📸" FontSize="22" Margin="0,0,10,0" VerticalAlignment="Center" />
-                    <TextBlock Text="PhotoBooth Pro" FontSize="17" FontWeight="SemiBold" Foreground="#FAFAFA" VerticalAlignment="Center" />
+                    <Image x:Name="imgAdminLogo" Height="28" MaxWidth="120" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                    <TextBlock x:Name="txtAdminLogoFallback" Text="📸" FontSize="22" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="txtAdminBrandName" Text="Azmi Events" FontSize="17" FontWeight="SemiBold" Foreground="#FAFAFA" VerticalAlignment="Center" />
                     <Border Background="#18181B" CornerRadius="6" Padding="8,3" Margin="12,0,0,0" VerticalAlignment="Center" BorderBrush="#27272A" BorderThickness="1">
                         <TextBlock Text="ADMIN" FontSize="11" FontWeight="SemiBold" Foreground="#A1A1AA" />
                     </Border>
@@ -65,12 +66,15 @@
                     <Border x:Name="livePreviewContainer" Grid.Row="0" Background="#000000" CornerRadius="6" BorderBrush="#27272A" BorderThickness="1" ClipToBounds="True" SizeChanged="LivePreviewContainer_SizeChanged">
                         <Grid>
                             <Border x:Name="livePreviewFrame" Background="#000000" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Image x:Name="imgLivePreview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" 
-                                       RenderOptions.BitmapScalingMode="LowQuality" RenderTransformOrigin="0.5,0.5">
-                                    <Image.RenderTransform>
-                                        <ScaleTransform ScaleX="-1" />
-                                    </Image.RenderTransform>
-                                </Image>
+                                <Grid>
+                                    <Image x:Name="imgLivePreview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" 
+                                           RenderOptions.BitmapScalingMode="LowQuality" RenderTransformOrigin="0.5,0.5">
+                                        <Image.RenderTransform>
+                                            <ScaleTransform ScaleX="-1" />
+                                        </Image.RenderTransform>
+                                    </Image>
+                                    <Image x:Name="imgLiveOverlay" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" />
+                                </Grid>
                             </Border>
                             <TextBlock x:Name="txtLivePlaceholder" Text="Connecting to Camera Live View..." Foreground="#71717A" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Visible" />
 
@@ -144,7 +148,15 @@
                         <TextBox x:Name="txtGuestWhatsApp" Margin="0,0,0,14" />
 
                         <TextBlock Text="Frame / Sponsor Overlay" Foreground="#E4E4E7" FontSize="12" FontWeight="Medium" Margin="0,0,0,6" />
-                        <ComboBox x:Name="cmbOverlays" Margin="0,0,0,14" SelectionChanged="CmbOverlays_SelectionChanged" />
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="cmbOverlays" Grid.Column="0" SelectionChanged="CmbOverlays_SelectionChanged" />
+                            <Button Grid.Column="2" Content="+ Add Frame" Click="BtnAddFrame_Click" Style="{StaticResource ShadcnOutlineButton}" Padding="10,7" ToolTip="Upload a transparent PNG frame to Overlays" />
+                        </Grid>
 
                         <TextBlock Text="Photo Preset / Look" Foreground="#E4E4E7" FontSize="12" FontWeight="Medium" Margin="0,0,0,6" />
                         <ComboBox x:Name="cmbPresets" Margin="0,0,0,20" SelectionChanged="CmbPresets_SelectionChanged" />
