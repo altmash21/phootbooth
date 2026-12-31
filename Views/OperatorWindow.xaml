@@ -32,6 +32,7 @@
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="dotCamStatus" Width="8" Height="8" Fill="#10B981" Margin="0,0,8,0" VerticalAlignment="Center" />
                             <TextBlock x:Name="txtCamName" Text="Checking Camera..." FontSize="12" FontWeight="SemiBold" Foreground="#FAFAFA" VerticalAlignment="Center" />
+                            <TextBlock x:Name="txtCamBattery" Text="" FontSize="12" FontWeight="SemiBold" Foreground="#A7F3D0" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
                         </StackPanel>
                     </Border>
 

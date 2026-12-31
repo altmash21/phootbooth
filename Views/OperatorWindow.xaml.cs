@@ -21,6 +21,7 @@ namespace PhotoBoothPro.Views
         private string _lastCapturedPhotoPath;
         private string _lastFramedPhotoPath;
         private bool _isUpdatingControls = false;
+        private System.Windows.Threading.DispatcherTimer _batteryTimer;
 
         public OperatorWindow()
         {
@@ -61,6 +62,11 @@ namespace PhotoBoothPro.Views
             UpdateCameraStatusUI();
             UpdateLivePreviewAspect();
             RefreshBrandingUI();
+
+            _batteryTimer = new System.Windows.Threading.DispatcherTimer();
+            _batteryTimer.Interval = TimeSpan.FromSeconds(15);
+            _batteryTimer.Tick += (s, args) => UpdateBatteryUI();
+            _batteryTimer.Start();
             if (CameraManager.Instance.IsConnected)
             {
                 PopulateCameraExposureControls();
@@ -233,6 +239,29 @@ namespace PhotoBoothPro.Views
                 txtCamName.Text = "No Camera Connected";
                 txtLivePlaceholder.Text = "No Camera Connected. Connect DSLR/Webcam & click Reconnect.";
                 txtLivePlaceholder.Visibility = Visibility.Visible;
+            }
+            UpdateBatteryUI();
+        }
+
+        private void UpdateBatteryUI()
+        {
+            if (!CameraManager.Instance.IsConnected)
+            {
+                txtCamBattery.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            int pct = CameraManager.Instance.BatteryPercentage;
+            if (pct >= 0 && pct <= 100)
+            {
+                txtCamBattery.Text = string.Format("• 🔋 {0}%", pct);
+                txtCamBattery.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(
+                    pct <= 15 ? "#FCA5A5" : (pct <= 30 ? "#FCD34D" : "#A7F3D0")));
+                txtCamBattery.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                txtCamBattery.Visibility = Visibility.Collapsed;
             }
         }
 

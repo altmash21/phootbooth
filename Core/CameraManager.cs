@@ -50,6 +50,20 @@ namespace PhotoBoothPro.Core
             }
         }
 
+        public int BatteryPercentage
+        {
+            get
+            {
+                try
+                {
+                    if (CurrentCamera != null && CurrentCamera.IsConnected)
+                        return CurrentCamera.Battery;
+                }
+                catch { }
+                return -1;
+            }
+        }
+
         [DllImport("winmm.dll", EntryPoint = "timeBeginPeriod")]
         private static extern uint TimeBeginPeriod(uint uMilliseconds);
 
