@@ -100,6 +100,8 @@
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
@@ -128,7 +130,12 @@
                                 <ComboBox x:Name="cmbWhiteBalance" SelectionChanged="CmbWhiteBalance_SelectionChanged" />
                             </StackPanel>
 
-                            <Button Grid.Column="10" Content="AF" Click="BtnAutoFocus_Click" ToolTip="Trigger Auto Focus"
+                            <StackPanel Grid.Column="10">
+                                <TextBlock Text="FLASH" Foreground="#A1A1AA" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <ComboBox x:Name="cmbFlash" SelectionChanged="CmbFlash_SelectionChanged" />
+                            </StackPanel>
+
+                            <Button Grid.Column="12" Content="AF" Click="BtnAutoFocus_Click" ToolTip="Trigger Auto Focus"
                                     VerticalAlignment="Bottom" Style="{StaticResource ShadcnSecondaryButton}" Padding="14,8" />
                         </Grid>
                     </Border>

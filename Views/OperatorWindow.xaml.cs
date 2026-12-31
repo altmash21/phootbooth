@@ -302,6 +302,11 @@ namespace PhotoBoothPro.Views
                 cmbWhiteBalance.ItemsSource = CameraManager.Instance.GetWhiteBalanceValues();
                 cmbWhiteBalance.SelectedItem = CameraManager.Instance.GetCurrentWhiteBalance();
                 cmbWhiteBalance.IsEnabled = CameraManager.Instance.IsWhiteBalanceEnabled();
+
+                // Flash
+                cmbFlash.ItemsSource = CameraManager.Instance.GetFlashValues();
+                cmbFlash.SelectedItem = CameraManager.Instance.GetCurrentFlash();
+                cmbFlash.IsEnabled = CameraManager.Instance.IsFlashEnabled();
             }
             catch { }
             finally
@@ -471,6 +476,14 @@ namespace PhotoBoothPro.Views
             if (!_isUpdatingControls && cmbWhiteBalance.SelectedItem is string)
             {
                 CameraManager.Instance.SetWhiteBalance((string)cmbWhiteBalance.SelectedItem);
+            }
+        }
+
+        private void CmbFlash_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_isUpdatingControls && cmbFlash.SelectedItem is string)
+            {
+                CameraManager.Instance.SetFlash((string)cmbFlash.SelectedItem);
             }
         }
 

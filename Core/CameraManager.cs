@@ -734,6 +734,63 @@ namespace PhotoBoothPro.Core
                 SetPropertyWithFallback(CurrentCamera.ExposureCompensation, value);
         }
 
+        private PropertyValue<long> FindFlashProperty()
+        {
+            if (CurrentCamera == null) return null;
+            if (CurrentCamera.AdvancedProperties != null)
+            {
+                foreach (var prop in CurrentCamera.AdvancedProperties)
+                {
+                    if (prop != null && !string.IsNullOrEmpty(prop.Name) &&
+                        prop.Name.IndexOf("flash", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                        prop.Values != null && prop.Values.Count > 0)
+                    {
+                        return prop;
+                    }
+                }
+            }
+            if (CurrentCamera.Properties != null)
+            {
+                foreach (var prop in CurrentCamera.Properties)
+                {
+                    if (prop != null && !string.IsNullOrEmpty(prop.Name) &&
+                        prop.Name.IndexOf("flash", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                        prop.Values != null && prop.Values.Count > 0)
+                    {
+                        return prop;
+                    }
+                }
+            }
+            return null;
+        }
+
+        public bool IsFlashEnabled()
+        {
+            var prop = FindFlashProperty();
+            return prop != null && prop.IsEnabled;
+        }
+
+        public IEnumerable<string> GetFlashValues()
+        {
+            var prop = FindFlashProperty();
+            if (prop != null && prop.Values != null)
+                return prop.Values;
+            return new AsyncObservableCollection<string>();
+        }
+
+        public string GetCurrentFlash()
+        {
+            var prop = FindFlashProperty();
+            return prop != null ? prop.Value : "";
+        }
+
+        public void SetFlash(string value)
+        {
+            var prop = FindFlashProperty();
+            if (prop != null)
+                SetPropertyWithFallback(prop, value);
+        }
+
         public void SetIso(string value)
         {
             if (CurrentCamera != null)
