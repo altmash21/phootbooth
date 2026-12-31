@@ -18,8 +18,10 @@
         <!-- Layer 1.5: Live Frame / Sponsor Border Overlay -->
         <Image x:Name="imgOverlay" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed" />
 
-        <!-- Layer 2: Post-Capture Review Image (Uniform so full frame & logos are never cropped) -->
-        <Image x:Name="imgReview" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+        <!-- Layer 2: Post-Capture Review Image (Opaque black backdrop + UniformToFill to match Guest Screen framing) -->
+        <Border x:Name="reviewBackdrop" Background="#000000" Visibility="Collapsed" ClipToBounds="True">
+            <Image x:Name="imgReview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
 
         <!-- Layer 3: Top/Bottom Sponsor & Event Branding -->
         <Border VerticalAlignment="Top" Background="#CC0F172A" Padding="24,14" BorderBrush="#334155" BorderThickness="0,0,0,1">
