@@ -97,6 +97,12 @@
                     </StackPanel>
                 </Grid>
 
+                <TextBlock Text="Guest Screen View Mode" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
+                <ComboBox x:Name="cmbGuestViewMode" Margin="0,0,0,16">
+                    <ComboBoxItem Content="Fill Screen (Cropped)" IsSelected="True" />
+                    <ComboBoxItem Content="Full Frame (Uncropped)" />
+                </ComboBox>
+
                 <TextBlock Text="Brand &amp; Event Logos (Auto-selects White on dark / Black on bright)" Foreground="#E4E4E7" FontWeight="Medium" FontSize="12" Margin="0,0,0,6" />
                 <Border Background="#18181B" BorderBrush="#27272A" BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,16">
                     <StackPanel>

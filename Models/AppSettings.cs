@@ -42,6 +42,7 @@ namespace PhotoBoothPro.Models
         public string PhotoCropMode { get; set; }
         public List<LogoEntry> Logos { get; set; }
         public int WhiteBalanceWarmth { get; set; }
+        public string GuestScreenViewMode { get; set; }
 
         public AppSettings()
         {
@@ -64,6 +65,7 @@ namespace PhotoBoothPro.Models
             PhotoCropMode = "Full Frame (Original)";
             Logos = new List<LogoEntry>();
             WhiteBalanceWarmth = 0;
+            GuestScreenViewMode = "Fill Screen (Cropped)";
         }
     }
 }

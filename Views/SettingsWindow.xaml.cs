@@ -105,6 +105,17 @@ namespace PhotoBoothPro.Views
                     break;
                 }
             }
+
+            // Guest Screen View Mode
+            string viewMode = string.IsNullOrEmpty(s.GuestScreenViewMode) ? "Fill Screen (Cropped)" : s.GuestScreenViewMode;
+            foreach (ComboBoxItem item in cmbGuestViewMode.Items)
+            {
+                if (string.Equals(item.Content.ToString(), viewMode, StringComparison.OrdinalIgnoreCase))
+                {
+                    item.IsSelected = true;
+                    break;
+                }
+            }
         }
 
         private string PickAndCopyLogo(string title)
@@ -282,6 +293,12 @@ namespace PhotoBoothPro.Views
             if (cropItem != null)
             {
                 s.PhotoCropMode = cropItem.Content.ToString();
+            }
+
+            ComboBoxItem viewItem = cmbGuestViewMode.SelectedItem as ComboBoxItem;
+            if (viewItem != null)
+            {
+                s.GuestScreenViewMode = viewItem.Content.ToString();
             }
 
             ConfigManager.Save();

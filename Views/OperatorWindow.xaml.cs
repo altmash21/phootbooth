@@ -179,6 +179,7 @@ namespace PhotoBoothPro.Views
                 }
 
                 _guestWindow.ApplyOrientation(ConfigManager.Current.GuestScreenOrientation, screens.Length <= 1);
+                _guestWindow.ApplyViewMode(ConfigManager.Current.GuestScreenViewMode);
                 _guestWindow.Show();
             }
         }
@@ -347,6 +348,7 @@ namespace PhotoBoothPro.Views
                 if (_guestWindow != null && _guestWindow.IsLoaded)
                 {
                     _guestWindow.ApplyOrientation(ConfigManager.Current.GuestScreenOrientation, Screen.AllScreens.Length <= 1);
+                    _guestWindow.ApplyViewMode(ConfigManager.Current.GuestScreenViewMode);
                     _guestWindow.RefreshBranding();
                 }
                 RefreshBrandingUI();
@@ -421,6 +423,9 @@ namespace PhotoBoothPro.Views
             double availW = livePreviewContainer.ActualWidth;
             double availH = livePreviewContainer.ActualHeight;
             if (availW <= 0 || availH <= 0) return;
+
+            bool isFullFrame = string.Equals(ConfigManager.Current.GuestScreenViewMode, "Full Frame (Uncropped)", StringComparison.OrdinalIgnoreCase);
+            imgLivePreview.Stretch = isFullFrame ? Stretch.Uniform : Stretch.UniformToFill;
 
             double targetAspect = GetGuestScreenTargetAspect();
 

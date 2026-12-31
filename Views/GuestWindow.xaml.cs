@@ -26,6 +26,18 @@ namespace PhotoBoothPro.Views
             }
             SetOverlay(ConfigManager.Current.SelectedFrameOverlay);
             RefreshBranding();
+            ApplyViewMode(ConfigManager.Current.GuestScreenViewMode);
+        }
+
+        public void ApplyViewMode(string viewMode)
+        {
+            Dispatcher.Invoke(new Action(() =>
+            {
+                bool isFullFrame = string.Equals(viewMode, "Full Frame (Uncropped)", StringComparison.OrdinalIgnoreCase);
+                var stretch = isFullFrame ? System.Windows.Media.Stretch.Uniform : System.Windows.Media.Stretch.UniformToFill;
+                imgLiveView.Stretch = stretch;
+                imgReview.Stretch = stretch;
+            }));
         }
 
         public void RefreshBranding()
