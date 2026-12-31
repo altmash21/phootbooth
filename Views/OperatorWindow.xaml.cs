@@ -59,6 +59,7 @@ namespace PhotoBoothPro.Views
 
             UpdateGuestCountDisplay();
             UpdateCameraStatusUI();
+            UpdateLivePreviewAspect();
             if (CameraManager.Instance.IsConnected)
             {
                 PopulateCameraExposureControls();
@@ -273,7 +274,48 @@ namespace PhotoBoothPro.Views
                 {
                     _guestWindow.ApplyOrientation(ConfigManager.Current.GuestScreenOrientation, Screen.AllScreens.Length <= 1);
                 }
+                UpdateLivePreviewAspect();
             }
+        }
+
+        private void LivePreviewContainer_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            UpdateLivePreviewAspect();
+        }
+
+        private void UpdateLivePreviewAspect()
+        {
+            double availW = livePreviewContainer.ActualWidth;
+            double availH = livePreviewContainer.ActualHeight;
+            if (availW <= 0 || availH <= 0) return;
+
+            bool isVertical = string.Equals(ConfigManager.Current.GuestScreenOrientation, "Vertical", StringComparison.OrdinalIgnoreCase);
+            double targetAspect = isVertical ? (9.0 / 16.0) : (16.0 / 9.0);
+
+            var screens = Screen.AllScreens;
+            if (screens.Length > 1)
+            {
+                var secondary = screens.FirstOrDefault(s => !s.Primary) ?? screens[1];
+                if (secondary.WorkingArea.Width > 0 && secondary.WorkingArea.Height > 0)
+                {
+                    double screenAspect = (double)secondary.WorkingArea.Width / secondary.WorkingArea.Height;
+                    if ((isVertical && screenAspect < 1.0) || (!isVertical && screenAspect > 1.0))
+                    {
+                        targetAspect = screenAspect;
+                    }
+                }
+            }
+
+            double w = availW;
+            double h = w / targetAspect;
+            if (h > availH)
+            {
+                h = availH;
+                w = h * targetAspect;
+            }
+
+            livePreviewFrame.Width = Math.Max(1, w);
+            livePreviewFrame.Height = Math.Max(1, h);
         }
 
         private void TxtGuestName_TextChanged(object sender, TextChangedEventArgs e)

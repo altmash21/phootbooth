@@ -7,9 +7,13 @@
         Background="Black"
         WindowState="Normal">
     <Grid ClipToBounds="True">
-        <!-- Layer 1: Live Preview Video Feed -->
+        <!-- Layer 1: Live Preview Video Feed (Mirrored like selfie camera) -->
         <Image x:Name="imgLiveView" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" 
-               RenderOptions.BitmapScalingMode="LowQuality" />
+               RenderOptions.BitmapScalingMode="LowQuality" RenderTransformOrigin="0.5,0.5">
+            <Image.RenderTransform>
+                <ScaleTransform ScaleX="-1" />
+            </Image.RenderTransform>
+        </Image>
 
         <!-- Layer 2: Post-Capture Review Image -->
         <Image x:Name="imgReview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />

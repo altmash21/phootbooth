@@ -62,10 +62,16 @@
                     </Grid.RowDefinitions>
 
                     <!-- Live View Image -->
-                    <Border Grid.Row="0" Background="#000000" CornerRadius="6" BorderBrush="#27272A" BorderThickness="1" ClipToBounds="True">
+                    <Border x:Name="livePreviewContainer" Grid.Row="0" Background="#000000" CornerRadius="6" BorderBrush="#27272A" BorderThickness="1" ClipToBounds="True" SizeChanged="LivePreviewContainer_SizeChanged">
                         <Grid>
-                            <Image x:Name="imgLivePreview" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" 
-                                   RenderOptions.BitmapScalingMode="LowQuality" />
+                            <Border x:Name="livePreviewFrame" Background="#000000" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Image x:Name="imgLivePreview" Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center" 
+                                       RenderOptions.BitmapScalingMode="LowQuality" RenderTransformOrigin="0.5,0.5">
+                                    <Image.RenderTransform>
+                                        <ScaleTransform ScaleX="-1" />
+                                    </Image.RenderTransform>
+                                </Image>
+                            </Border>
                             <TextBlock x:Name="txtLivePlaceholder" Text="Connecting to Camera Live View..." Foreground="#71717A" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Visible" />
 
                             <!-- Active Countdown Banner -->
