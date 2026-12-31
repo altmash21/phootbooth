@@ -486,11 +486,16 @@ namespace PhotoBoothPro.Views
         {
             var ofd = new Microsoft.Win32.OpenFileDialog
             {
-                Filter = "PNG Frame Overlay (*.png)|*.png|All Files (*.*)|*.*",
-                Title = "Add Frame / Sponsor Overlay"
+                Filter = "PNG Frame Overlay (*.png)|*.png",
+                Title = "Add PNG Frame / Sponsor Overlay"
             };
             if (ofd.ShowDialog() == true)
             {
+                if (!string.Equals(Path.GetExtension(ofd.FileName), ".png", StringComparison.OrdinalIgnoreCase))
+                {
+                    MessageBox.Show("Please select a transparent .png frame file.", "PNG Required", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
                 try
                 {
                     string overlaysDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Overlays");

@@ -83,8 +83,12 @@ namespace PhotoBoothPro.Core
                             ApplyPreset(bitmap, presetName);
                         }
 
-                        // Draw overlay frame if provided and exists
-                        if (!string.IsNullOrWhiteSpace(overlayPath) && File.Exists(overlayPath))
+                        // Draw overlay frame if provided and exists, and measure its border thickness so logos stay inside
+                        bool hasFrame = !string.IsNullOrWhiteSpace(overlayPath) && File.Exists(overlayPath);
+                        double frameBottomPct = 0;
+                        double frameRightPct = 0;
+
+                        if (hasFrame)
                         {
                             using (var graphics = Graphics.FromImage(bitmap))
                             using (var overlayImage = Image.FromFile(overlayPath))
@@ -94,10 +98,12 @@ namespace PhotoBoothPro.Core
                                 graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
                                 graphics.CompositingQuality = CompositingQuality.HighQuality;
                                 graphics.DrawImage(overlayImage, 0, 0, srcW, srcH);
+
+                                MeasureFrameBorder(overlayImage, out frameBottomPct, out frameRightPct);
                             }
                         }
 
-                        // Stamp brand/event logos in bottom-right row (each auto-picks white vs black based on its own region brightness)
+                        // Stamp brand/event logos in bottom-right row (leaving space for frame if present)
                         var logoList = new List<LogoEntry>();
                         if (logos != null && logos.Count > 0)
                         {
@@ -110,11 +116,22 @@ namespace PhotoBoothPro.Core
 
                         if (logoList.Count > 0)
                         {
-                            int margin = Math.Max(20, (int)(Math.Min(srcW, srcH) * 0.03));
+                            int baseMargin = Math.Max(20, (int)(Math.Min(srcW, srcH) * 0.03));
+                            int marginRight = baseMargin;
+                            int marginBottom = baseMargin;
+
+                            if (hasFrame)
+                            {
+                                int detectedRight = (int)(srcW * (frameRightPct > 0 ? frameRightPct : 0.06));
+                                int detectedBottom = (int)(srcH * (frameBottomPct > 0 ? frameBottomPct : 0.06));
+                                marginRight = Math.Max(baseMargin, detectedRight + baseMargin);
+                                marginBottom = Math.Max(baseMargin, detectedBottom + baseMargin);
+                            }
+
                             int gap = Math.Max(14, (int)(srcW * 0.02));
                             int maxLogoW = Math.Max(40, (int)(srcW * 0.16));
                             int maxLogoH = Math.Max(40, (int)(srcH * 0.11));
-                            int cursorRight = srcW - margin;
+                            int cursorRight = srcW - marginRight;
 
                             using (var graphics = Graphics.FromImage(bitmap))
                             {
@@ -140,8 +157,8 @@ namespace PhotoBoothPro.Core
                                     }
 
                                     int posX = cursorRight - logoW;
-                                    int posY = srcH - logoH - margin;
-                                    if (posX < margin) break;
+                                    int posY = srcH - logoH - marginBottom;
+                                    if (posX < marginRight) break;
 
                                     string chosenLogo = measurePath;
                                     if (hasWhite && hasBlack)
@@ -309,6 +326,47 @@ namespace PhotoBoothPro.Core
                     }
                 }
             }
+        }
+
+        private static void MeasureFrameBorder(Image overlayImage, out double bottomPct, out double rightPct)
+        {
+            bottomPct = 0;
+            rightPct = 0;
+            try
+            {
+                var bmp = overlayImage as Bitmap;
+                if (bmp == null) return;
+
+                int w = bmp.Width;
+                int h = bmp.Height;
+                if (w <= 0 || h <= 0) return;
+
+                int midX = w / 2;
+                int maxScanY = Math.Max(1, h / 4);
+                int bottomPx = 0;
+                for (int dy = 0; dy < maxScanY; dy++)
+                {
+                    if (bmp.GetPixel(midX, h - 1 - dy).A > 25)
+                        bottomPx = dy + 1;
+                    else
+                        break;
+                }
+
+                int midY = h / 2;
+                int maxScanX = Math.Max(1, w / 4);
+                int rightPx = 0;
+                for (int dx = 0; dx < maxScanX; dx++)
+                {
+                    if (bmp.GetPixel(w - 1 - dx, midY).A > 25)
+                        rightPx = dx + 1;
+                    else
+                        break;
+                }
+
+                bottomPct = (double)bottomPx / h;
+                rightPct = (double)rightPx / w;
+            }
+            catch { }
         }
 
         private static double SampleRegionBrightness(Bitmap bitmap, int startX, int startY, int boxW, int boxH)
